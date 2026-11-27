@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>고교 내신 5등급제 계산기</title>
+  <!-- Tailwind CSS & Google Fonts (Pretendard) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+    }
+    /* 숫자 입력 화살표 제거로 깔끔한 UI 유지 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .card-shadow {
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- 상단 네비게이션 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
+          5
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 tracking-tight leading-none">고교 내신 5등급제 계산기</h1>
+          <p class="text-xs text-slate-500 mt-1">2022 개정 교육과정 · NEIS 중간석차 백분율 기준</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="connectionBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
+          연동 확인 중...
+        </span>
+        <button
+          type="button"
+          onclick="openSettingsModal()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+          title="Google Sheets / Vercel 연동 설정"
+        >
+          <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+          </svg>
+          <span>연동 설정</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- 상단 섹션: 전교생 수 입력 & 5등급제 등급컷 테이블 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- 1. 기준 인원(전교생 수) 설정 카드 -->
+      <section class="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200/80 card-shadow flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">STEP 01</span>
+            <span class="text-xs text-slate-400">필수 입력</span>
+          </div>
+          <h2 class="text-lg font-bold text-slate-800 mb-1">수강자 수 (전교생 수)</h2>
+          <p class="text-xs text-slate-500 mb-5 leading-relaxed">
+            과목별 수강자 수를 입력하면 5등급제 기준 예상 인원수와 누적 인원수가 자동 계산됩니다.
+          </p>
+
+          <div class="relative">
+            <label for="totalStudents" class="block text-xs font-semibold text-slate-600 mb-1.5">기준 인원 입력</label>
+            <div class="relative flex items-center">
+              <input 
+                type="number" 
+                id="totalStudents" 
+                value="200" 
+                min="1" 
+                placeholder="예: 250"
+                oninput="handlePopulationChange()"
+                class="w-full pl-4 pr-12 py-3.5 text-xl font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all"
+              >
+              <span class="absolute right-4 text-sm font-semibold text-slate-400">명</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span>반올림 기준</span>
+          <span class="font-medium text-slate-700">NEIS 표준 (소수 첫째 자리 반올림)</span>
+        </div>
+      </section>
+
+      <!-- 2. 고교 내신 5등급제 기준 등급컷 표 -->
+      <section class="lg:col-span-8 bg-white rounded-2xl p-6 border border-slate-200/80 card-shadow">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">5등급제 예상 등급컷 현황</h2>
+            <p class="text-xs text-slate-500">입력된 수강자 수 기준 등급별 인원 분포입니다.</p>
+          </div>
+          <span id="populationBadge" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+            기준: 200명
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-y border-slate-200 text-xs uppercase">
+                <th class="py-3 px-3 font-semibold">등급</th>
+                <th class="py-3 px-3 font-semibold">비율 구간</th>
+                <th class="py-3 px-3 font-semibold">누적 비율(컷)</th>
+                <th class="py-3 px-3 font-semibold">예상 인원수</th>
+                <th class="py-3 px-3 font-semibold">누적 인원수</th>
+              </tr>
+            </thead>
+            <tbody id="cutoffTableBody" class="divide-y divide-slate-100 text-slate-700">
+              <!-- JS로 동적 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- 중단 섹션: 과목별 성적 입력 테이블 -->
+    <section class="bg-white rounded-2xl p-6 border border-slate-200/80 card-shadow">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">STEP 02</span>
+            <h2 class="text-lg font-bold text-slate-800">과목별 성적 입력</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            과목명, 단위, 내 석차, 동석차 수를 입력하면 실시간으로 등급이 산출됩니다. (동석차가 없으면 0 또는 빈칸)
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button 
+            type="button" 
+            onclick="resetSubjects()" 
+            class="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
+          >
+            초기화
+          </button>
+          <button 
+            type="button" 
+            onclick="addSubjectRow()" 
+            class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-xl shadow-sm flex items-center gap-1.5 transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            과목 추가
+          </button>
+        </div>
+      </div>
+
+      <!-- 과목 입력 리스트 헤더 (데스크탑) -->
+      <div class="hidden md:grid md:grid-cols-12 gap-3 px-4 py-2.5 bg-slate-50 rounded-xl text-xs font-semibold text-slate-600 border border-slate-200/70 mb-3 text-center">
+        <div class="col-span-3 text-left pl-2">과목명</div>
+        <div class="col-span-2">이수단위</div>
+        <div class="col-span-2">내 석차</div>
+        <div class="col-span-2">동석차 수</div>
+        <div class="col-span-2">산출 등급 (상위%)</div>
+        <div class="col-span-1">삭제</div>
+      </div>
+
+      <!-- 과목 행 컨테이너 -->
+      <div id="subjectsContainer" class="space-y-3">
+        <!-- JS로 초기 행 생성 -->
+      </div>
+
+      <!-- 하단 과목 추가 유도 버튼 -->
+      <button 
+        type="button" 
+        onclick="addSubjectRow()" 
+        class="mt-4 w-full py-3 border-2 border-dashed border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 rounded-xl text-xs font-semibold text-slate-500 hover:text-emerald-700 transition-all flex items-center justify-center gap-1.5"
+      >
+        <span>+ 새로운 과목 추가하기</span>
+      </button>
+    </section>
+
+    <!-- 하단 섹션: 전체 성적 요약 대시보드 & 구글 시트 저장 -->
+    <section class="bg-gradient-to-br from-slate-900 to-emerald-950 rounded-2xl p-6 sm:p-8 text-white shadow-lg">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        
+        <!-- 결과 요약 수치 -->
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-6 sm:gap-10 w-full md:w-auto">
+          <div>
+            <p class="text-xs font-medium text-emerald-200 mb-1">총 이수단위</p>
+            <div class="flex items-baseline gap-1">
+              <span id="totalCreditsDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-tight">0</span>
+              <span class="text-sm text-emerald-300 font-medium">단위</span>
+            </div>
+          </div>
+
+          <div class="hidden sm:block w-px h-12 bg-white/15"></div>
+
+          <div>
+            <p class="text-xs font-medium text-emerald-200 mb-1">전체 평균 등급</p>
+            <div class="flex items-baseline gap-1.5">
+              <span id="avgGradeDisplay" class="text-3xl sm:text-4xl font-extrabold text-amber-400 tracking-tight">-</span>
+              <span class="text-sm text-emerald-300 font-medium">등급</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 구글 시트 저장 액션 버튼 -->
+        <div class="w-full md:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <button 
+            id="saveBtn"
+            type="button" 
+            onclick="saveToGoogleSheets()" 
+            class="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <svg id="saveIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
+            </svg>
+            <!-- 로딩 스피너 (기본 숨김) -->
+            <svg id="loadingSpinner" class="hidden animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span id="saveBtnText">구글 시트에 기록 저장하기</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 연동 설정 모달 (Vercel / 외부 브라우저 환경용) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Google Sheets &amp; Vercel 연동 설정</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Vercel 배포 환경에서도 구글 시트 저장 및 자동 재배포가 동작하도록 URL을 설정합니다.</p>
+        </div>
+        <button type="button" onclick="closeSettingsModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="gasUrlInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+            Google Apps Script 웹앱 URL <span class="text-emerald-600">(외부/Vercel 저장 시 필수)</span>
+          </label>
+          <input
+            type="url"
+            id="gasUrlInput"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          >
+          <p class="text-[11px] text-slate-500 mt-1">
+            Apps Script에서 [배포] → [웹 앱]('모든 사용자' 권한)으로 배포한 <code>/exec</code> 주소를 입력하세요.
+          </p>
+        </div>
+
+        <div>
+          <label for="vercelHookInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+            Vercel Deploy Hook URL <span class="text-slate-400">(선택 사항 · 저장 시 재배포 트리거)</span>
+          </label>
+          <input
+            type="url"
+            id="vercelHookInput"
+            placeholder="https://api.vercel.com/v1/integrations/deploy/..."
+            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          >
+          <p class="text-[11px] text-slate-500 mt-1">
+            입력해 두면 [구글 시트에 기록 저장하기] 클릭 시 구글 시트 저장과 함께 Vercel 배포도 함께 요청됩니다.
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-6 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+          취소
+        </button>
+        <button type="button" onclick="saveIntegrationSettings()" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-colors">
+          설정 저장
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 메시지 -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toastContent" class="px-5 py-3.5 rounded-xl shadow-xl text-sm font-semibold flex items-center gap-2.5 bg-slate-900 text-white">
+      <span id="toastIcon">✅</span>
+      <span id="toastMessage">알림 메시지</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // [연동 설정] Vercel 등 외부 호스팅에 배포할 때 아래 URL을 직접 입력하거나,
+    // 웹페이지 상단 [연동 설정] 버튼에서 입력해 저장(localStorage)할 수 있습니다.
+    // =========================================================================
+    const GAS_WEB_APP_URL = '';        // 예: 'https://script.google.com/macros/s/AKfycb.../exec'
+    const VERCEL_DEPLOY_HOOK_URL = ''; // 선택: 'https://api.vercel.com/v1/integrations/deploy/...'
+
+    const STORAGE_KEY_GAS_URL = 'gas_web_app_url';
+    const STORAGE_KEY_VERCEL_HOOK = 'vercel_deploy_hook_url';
+
+    // 고교 내신 5등급제 기준 상수 정의
+    const GRADE_RULES = [
+      { grade: 1, rangeLabel: '상위 10% 이하', cumRate: 0.10, badgeColor: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
+      { grade: 2, rangeLabel: '10% 초과 ~ 34%', cumRate: 0.34, badgeColor: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+      { grade: 3, rangeLabel: '34% 초과 ~ 66%', cumRate: 0.66, badgeColor: 'bg-sky-100 text-sky-700 border-sky-200' },
+      { grade: 4, rangeLabel: '66% 초과 ~ 90%', cumRate: 0.90, badgeColor: 'bg-amber-100 text-amber-700 border-amber-200' },
+      { grade: 5, rangeLabel: '90% 초과 ~ 100%', cumRate: 1.00, badgeColor: 'bg-rose-100 text-rose-700 border-rose-200' }
+    ];
+
+    // 기본 초기 과목 세팅
+    const DEFAULT_SUBJECTS = [
+      { name: '국어', credits: 4, rank: '', tieCount: '' },
+      { name: '수학', credits: 4, rank: '', tieCount: '' },
+      { name: '영어', credits: 4, rank: '', tieCount: '' },
+      { name: '통합사회', credits: 3, rank: '', tieCount: '' },
+      { name: '통합과학', credits: 3, rank: '', tieCount: '' }
+    ];
+
+    let rowCounter = 0;
+
+    // 페이지 로드 시 초기화
+    window.addEventListener('DOMContentLoaded', () => {
+      updateConnectionBadge();
+      renderCutoffTable();
+      DEFAULT_SUBJECTS.forEach(sub => addSubjectRow(sub));
+    });
+
+    /**
+     * 현재 실행 환경이 Google Apps Script 내부인지 확인
+     */
+    function isGasEnvironment() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function getGasWebAppUrl() {
+      return (localStorage.getItem(STORAGE_KEY_GAS_URL) || GAS_WEB_APP_URL || '').trim();
+    }
+
+    function getVercelDeployHookUrl() {
+      return (localStorage.getItem(STORAGE_KEY_VERCEL_HOOK) || VERCEL_DEPLOY_HOOK_URL || '').trim();
+    }
+
+    /**
+     * 상단 연동 상태 배지 업데이트
+     */
+    function updateConnectionBadge() {
+      const badge = document.getElementById('connectionBadge');
+      if (!badge) return;
+
+      if (isGasEnvironment()) {
+        badge.className = 'hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100';
+        badge.textContent = 'Google Sheets 연동됨 (GAS)';
+        return;
+      }
+
+      const gasUrl = getGasWebAppUrl();
+      const vercelHook = getVercelDeployHookUrl();
+
+      if (gasUrl) {
+        badge.className = 'hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.textContent = vercelHook ? '시트 + Vercel 배포 연동됨' : '외부 시트 API 연동됨';
+      } else {
+        badge.className = 'hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 cursor-pointer';
+        badge.textContent = '시트 URL 설정 필요';
+        badge.onclick = openSettingsModal;
+      }
+    }
+
+    function openSettingsModal() {
+      document.getElementById('gasUrlInput').value = getGasWebAppUrl();
+      document.getElementById('vercelHookInput').value = getVercelDeployHookUrl();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveIntegrationSettings() {
+      const gasUrl = document.getElementById('gasUrlInput').value.trim();
+      const vercelHook = document.getElementById('vercelHookInput').value.trim();
+
+      if (gasUrl && !/^https:\/\/script\.google\.com\//.test(gasUrl)) {
+        showToast('올바른 Google Apps Script 웹앱 URL(https://script.google.com/...)을 입력해주세요.', 'warning');
+        return;
+      }
+
+      if (vercelHook && !/^https:\/\/api\.vercel\.com\/v\d+\/integrations\/deploy\//.test(vercelHook)) {
+        showToast('올바른 Vercel Deploy Hook URL(https://api.vercel.com/v1/integrations/deploy/...)을 입력해주세요.', 'warning');
+        return;
+      }
+
+      if (gasUrl) {
+        localStorage.setItem(STORAGE_KEY_GAS_URL, gasUrl);
+      } else {
+        localStorage.removeItem(STORAGE_KEY_GAS_URL);
+      }
+
+      if (vercelHook) {
+        localStorage.setItem(STORAGE_KEY_VERCEL_HOOK, vercelHook);
+      } else {
+        localStorage.removeItem(STORAGE_KEY_VERCEL_HOOK);
+      }
+
+      updateConnectionBadge();
+      closeSettingsModal();
+      showToast('연동 설정이 저장되었습니다.', 'success');
+    }
+
+    /**
+     * 전교생 수 변경 시 등급컷 테이블 및 모든 과목 성적 재계산
+     */
+    function handlePopulationChange() {
+      renderCutoffTable();
+      recalculateAll();
+    }
+
+    /**
+     * 1. 5등급제 등급컷 표 렌더링
+     */
+    function renderCutoffTable() {
+      const totalStudents = parseInt(document.getElementById('totalStudents').value, 10) || 0;
+      const badge = document.getElementById('populationBadge');
+      const tbody = document.getElementById('cutoffTableBody');
+
+      badge.textContent = totalStudents > 0 ? `기준: ${totalStudents.toLocaleString()}명` : '인원을 입력하세요';
+      tbody.innerHTML = '';
+
+      let prevCumCount = 0;
+
+      GRADE_RULES.forEach(rule => {
+        // NEIS 기준 누적 인원수 (반올림 적용)
+        const cumCount = totalStudents > 0 ? Math.round(totalStudents * rule.cumRate) : 0;
+        const intervalCount = Math.max(0, cumCount - prevCumCount);
+        prevCumCount = cumCount;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition-colors';
+        tr.innerHTML = `
+          <td class="py-3 px-3">
+            <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-md text-xs font-bold border ${rule.badgeColor}">
+              ${rule.grade}등급
+            </span>
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-500">${rule.rangeLabel}</td>
+          <td class="py-3 px-3 font-semibold text-slate-800">${Math.round(rule.cumRate * 100)}%</td>
+          <td class="py-3 px-3 font-medium text-emerald-600">${totalStudents > 0 ? intervalCount + '명' : '-'}</td>
+          <td class="py-3 px-3 font-bold text-slate-900">${totalStudents > 0 ? cumCount + '명' : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    /**
+     * 2. 과목 입력 행 추가
+     */
+    function addSubjectRow(initialData = { name: '', credits: '', rank: '', tieCount: '' }) {
+      rowCounter++;
+      const rowId = `subject-row-${rowCounter}`;
+      const container = document.getElementById('subjectsContainer');
+
+      const rowDiv = document.createElement('div');
+      rowDiv.id = rowId;
+      rowDiv.className = 'subject-row bg-slate-50/70 hover:bg-white p-3.5 md:px-4 md:py-2.5 rounded-xl border border-slate-200/90 transition-all grid grid-cols-1 md:grid-cols-12 gap-3 items-center';
+
+      rowDiv.innerHTML = `
+        <!-- 과목명 -->
+        <div class="md:col-span-3">
+          <label class="block md:hidden text-[11px] font-semibold text-slate-500 mb-1">과목명</label>
+          <input type="text" placeholder="과목명 (예: 공통국어)" value="${initialData.name}"
+            oninput="recalculateAll()"
+            class="sub-name w-full px-3 py-2 text-sm font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <!-- 모바일용 3열 그리드 묶음 -->
+        <div class="grid grid-cols-3 gap-2 md:contents">
+          <!-- 이수단위 -->
+          <div class="md:col-span-2">
+            <label class="block md:hidden text-[11px] font-semibold text-slate-500 mb-1">단위</label>
+            <input type="number" min="1" placeholder="단위" value="${initialData.credits}"
+              oninput="recalculateAll()"
+              class="sub-credits w-full px-3 py-2 text-sm text-center font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <!-- 내 석차 -->
+          <div class="md:col-span-2">
+            <label class="block md:hidden text-[11px] font-semibold text-slate-500 mb-1">내 석차</label>
+            <input type="number" min="1" placeholder="석차" value="${initialData.rank}"
+              oninput="recalculateAll()"
+              class="sub-rank w-full px-3 py-2 text-sm text-center font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <!-- 동석차 수 -->
+          <div class="md:col-span-2">
+            <label class="block md:hidden text-[11px] font-semibold text-slate-500 mb-1">동석차</label>
+            <input type="number" min="0" placeholder="0" value="${initialData.tieCount}"
+              oninput="recalculateAll()"
+              class="sub-tie w-full px-3 py-2 text-sm text-center font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+        </div>
+
+        <!-- 산출 등급 결과 & 삭제 버튼 -->
+        <div class="flex items-center justify-between md:contents pt-2 md:pt-0 border-t md:border-none border-slate-200/70">
+          <div class="md:col-span-2 flex items-center justify-center">
+            <span class="sub-result-badge inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-slate-200/70 text-slate-500">
+              입력 대기
+            </span>
+          </div>
+
+          <div class="md:col-span-1 flex justify-end md:justify-center">
+            <button type="button" onclick="removeSubjectRow('${rowId}')" title="과목 삭제"
+              class="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `;
+
+      container.appendChild(rowDiv);
+      recalculateAll();
+    }
+
+    /**
+     * 과목 행 삭제
+     */
+    function removeSubjectRow(rowId) {
+      const rows = document.querySelectorAll('.subject-row');
+      if (rows.length <= 1) {
+        showToast('최소 1개의 과목 행은 유지되어야 합니다.', 'warning');
+        return;
+      }
+      document.getElementById(rowId)?.remove();
+      recalculateAll();
+    }
+
+    /**
+     * 전체 초기화
+     */
+    function resetSubjects() {
+      const container = document.getElementById('subjectsContainer');
+      container.innerHTML = '';
+      DEFAULT_SUBJECTS.forEach(sub => addSubjectRow(sub));
+      showToast('입력 데이터가 초기화되었습니다.', 'info');
+    }
+
+    /**
+     * 3. NEIS 중간석차 백분율 기반 등급 산출 및 전체 평균 등급 계산
+     */
+    function recalculateAll() {
+      const totalStudents = parseFloat(document.getElementById('totalStudents').value);
+      const rows = document.querySelectorAll('.subject-row');
+
+      let totalCredits = 0;
+      let weightedGradeSum = 0;
+
+      rows.forEach(row => {
+        const credits = parseFloat(row.querySelector('.sub-credits').value);
+        const rank = parseFloat(row.querySelector('.sub-rank').value);
+        const tieInput = row.querySelector('.sub-tie').value;
+        const tieCount = tieInput === '' ? 0 : parseFloat(tieInput);
+        const badge = row.querySelector('.sub-result-badge');
+
+        // 유효성 검증: 전교생 수, 단위, 석차가 양수이고 석차가 전교생 수 이하일 때 계산
+        if (!totalStudents || totalStudents <= 0 || !credits || credits <= 0 || !rank || rank <= 0) {
+          badge.className = 'sub-result-badge inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-slate-200/70 text-slate-500';
+          badge.textContent = '입력 대기';
+          row.dataset.valid = 'false';
+          return;
+        }
+
+        if (rank > totalStudents) {
+          badge.className = 'sub-result-badge inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-600';
+          badge.textContent = '석차 오류';
+          row.dataset.valid = 'false';
+          return;
+        }
+
+        // NEIS 중간석차 공식: 내 석차 + (동석차 수 - 1) / 2 (단, 동석차가 0 또는 1이면 내 석차 적용)
+        const effectiveTie = tieCount > 1 ? (tieCount - 1) / 2 : 0;
+        const midRank = rank + effectiveTie;
+        const percentile = (midRank / totalStudents) * 100;
+
+        // 5등급제 등급 판정
+        let grade = 5;
+        let badgeColor = GRADE_RULES[4].badgeColor;
+
+        if (percentile <= 10.0) {
+          grade = 1;
+          badgeColor = GRADE_RULES[0].badgeColor;
+        } else if (percentile <= 34.0) {
+          grade = 2;
+          badgeColor = GRADE_RULES[1].badgeColor;
+        } else if (percentile <= 66.0) {
+          grade = 3;
+          badgeColor = GRADE_RULES[2].badgeColor;
+        } else if (percentile <= 90.0) {
+          grade = 4;
+          badgeColor = GRADE_RULES[3].badgeColor;
+        }
+
+        // UI 업데이트
+        badge.className = `sub-result-badge inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold border ${badgeColor}`;
+        badge.textContent = `${grade}등급 (${percentile.toFixed(1)}%)`;
+
+        // 저장용 데이터 속성 기록
+        row.dataset.valid = 'true';
+        row.dataset.grade = grade;
+        row.dataset.percentile = percentile.toFixed(2);
+
+        // 전체 통계 누적
+        totalCredits += credits;
+        weightedGradeSum += (credits * grade);
+      });
+
+      // 하단 요약 대시보드 업데이트
+      document.getElementById('totalCreditsDisplay').textContent = totalCredits;
+
+      if (totalCredits > 0) {
+        const avgGrade = (weightedGradeSum / totalCredits).toFixed(2);
+        document.getElementById('avgGradeDisplay').textContent = avgGrade;
+      } else {
+        document.getElementById('avgGradeDisplay').textContent = '-';
+      }
+    }
+
+    /**
+     * 선택적 Vercel Deploy Hook 호출 (설정된 경우에만 실행)
+     */
+    async function triggerVercelDeployIfConfigured() {
+      const hookUrl = getVercelDeployHookUrl();
+      if (!hookUrl) return { triggered: false };
+
+      try {
+        const res = await fetch(hookUrl, { method: 'POST' });
+        return { triggered: true, ok: res.ok };
+      } catch (err) {
+        return { triggered: true, ok: false, error: err.message };
+      }
+    }
+
+    /**
+     * 4. 구글 스프레드시트 저장 및 (설정 시) Vercel 배포 트리거
+     */
+    async function saveToGoogleSheets() {
+      const totalStudents = parseInt(document.getElementById('totalStudents').value, 10);
+      if (!totalStudents || totalStudents <= 0) {
+        showToast('전교생 수를 먼저 올바르게 입력해주세요.', 'error');
+        document.getElementById('totalStudents').focus();
+        return;
+      }
+
+      const rows = document.querySelectorAll('.subject-row');
+      const validSubjects = [];
+
+      rows.forEach((row, idx) => {
+        if (row.dataset.valid === 'true') {
+          const name = row.querySelector('.sub-name').value.trim() || `과목 ${idx + 1}`;
+          const credits = parseFloat(row.querySelector('.sub-credits').value);
+          const rank = parseFloat(row.querySelector('.sub-rank').value);
+          const tieInput = row.querySelector('.sub-tie').value;
+          const tieCount = tieInput === '' ? 0 : parseFloat(tieInput);
+
+          validSubjects.push({
+            name: name,
+            credits: credits,
+            rank: rank,
+            tieCount: tieCount,
+            grade: parseInt(row.dataset.grade, 10),
+            percentile: parseFloat(row.dataset.percentile)
+          });
+        }
+      });
+
+      if (validSubjects.length === 0) {
+        showToast('저장할 수 있는 계산 완료된 과목이 없습니다. 단위와 석차를 입력해주세요.', 'error');
+        return;
+      }
+
+      const totalCredits = parseFloat(document.getElementById('totalCreditsDisplay').textContent);
+      const avgGrade = parseFloat(document.getElementById('avgGradeDisplay').textContent);
+
+      const payload = {
+        totalStudents,
+        totalCredits,
+        avgGrade,
+        subjects: validSubjects
+      };
+
+      // Google Apps Script 환경이 아닌 경우(예: Vercel) URL 확인
+      if (!isGasEnvironment() && !getGasWebAppUrl()) {
+        showToast('구글 시트 연동을 위해 웹앱 URL을 먼저 설정해주세요.', 'warning');
+        openSettingsModal();
+        return;
+      }
+
+      // 로딩 상태 UI 전환
+      setLoadingState(true);
+
+      // 1) Google Apps Script 내부 실행 환경
+      if (isGasEnvironment()) {
+        google.script.run
+          .withSuccessHandler(async (response) => {
+            const vercelResult = await triggerVercelDeployIfConfigured();
+            setLoadingState(false);
+
+            if (response && response.success) {
+              const deployNote = vercelResult.triggered
+                ? (vercelResult.ok ? '\nVercel 배포도 함께 요청되었습니다.' : '\n(참고: Vercel 배포 요청에 실패했습니다.)')
+                : '';
+              alert('구글 시트에 성공적으로 기록되었습니다!' + deployNote);
+              showToast(response.message, 'success');
+            } else {
+              const msg = response ? response.message : '알 수 없는 오류';
+              alert('저장 실패: ' + msg);
+              showToast(msg, 'error');
+            }
+          })
+          .withFailureHandler((error) => {
+            setLoadingState(false);
+            alert('서버 통신 오류: ' + error.message);
+            showToast('서버와 통신하는 중 오류가 발생했습니다.', 'error');
+          })
+          .saveGradeRecords(payload);
+        return;
+      }
+
+      // 2) Vercel 등 외부 정적 호스팅 환경 -> GAS doPost(e)로 fetch POST 요청
+      try {
+        const gasUrl = getGasWebAppUrl();
+        const [sheetRes, vercelResult] = await Promise.all([
+          fetch(gasUrl, {
+            method: 'POST',
+            // text/plain 사용으로 CORS preflight(OPTIONS) 우회 (GAS doPost 호환)
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          }),
+          triggerVercelDeployIfConfigured()
+        ]);
+
+        if (!sheetRes.ok) {
+          throw new Error(`HTTP ${sheetRes.status}`);
+        }
+
+        const response = await sheetRes.json();
+        setLoadingState(false);
+
+        if (response && response.success) {
+          const deployNote = vercelResult.triggered
+            ? (vercelResult.ok ? '\nVercel 배포도 함께 요청되었습니다.' : '\n(참고: Vercel 배포 요청에 실패했습니다.)')
+            : '';
+          alert('구글 시트에 성공적으로 기록되었습니다!' + deployNote);
+          showToast(response.message, 'success');
+        } else {
+          const msg = response ? response.message : '저장에 실패했습니다.';
+          alert('저장 실패: ' + msg);
+          showToast(msg, 'error');
+        }
+      } catch (error) {
+        setLoadingState(false);
+        alert('구글 시트 연동 오류: ' + error.message + '\n\nApps Script 배포 시 액세스 권한이 "모든 사용자"로 되어 있는지 확인해주세요.');
+        showToast('구글 시트 서버와 통신하는 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    /**
+     * 저장 버튼 로딩 스피너 제어
+     */
+    function setLoadingState(isLoading) {
+      const btn = document.getElementById('saveBtn');
+      const icon = document.getElementById('saveIcon');
+      const spinner = document.getElementById('loadingSpinner');
+      const text = document.getElementById('saveBtnText');
+
+      btn.disabled = isLoading;
+      if (isLoading) {
+        icon.classList.add('hidden');
+        spinner.classList.remove('hidden');
+        text.textContent = '구글 시트에 기록 중...';
+      } else {
+        icon.classList.remove('hidden');
+        spinner.classList.add('hidden');
+        text.textContent = '구글 시트에 기록 저장하기';
+      }
+    }
+
+    /**
+     * 하단 토스트 알림창 표시
+     */
+    let toastTimer;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const toastIcon = document.getElementById('toastIcon');
+      const toastMessage = document.getElementById('toastMessage');
+
+      const icons = {
+        success: '✅',
+        error: '🚨',
+        warning: '⚠️',
+        info: 'ℹ️'
+      };
+
+      toastIcon.textContent = icons[type] || '✅';
+      toastMessage.textContent = message;
+
+      toast.classList.remove('translate-y-20', 'opacity-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3500);
+    }
+  </script>
+</body>
+</html>
